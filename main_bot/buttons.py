@@ -9,6 +9,7 @@ import database
 import server
 import config
 import logic
+import models
 
 
 # Для создания рекурсивных функций
@@ -27,60 +28,60 @@ def get_table_str(head: list, data: list):
 
 
 def check_admin(chat_id: int):
-    return database.get_role_user(user_id_chat=chat_id) == "admin"
+    return database.get_role_user(tg_user_id=chat_id) == models.Role.admin
 
 start_buttons = ButtonFixed(key='start', caption='Начало', text='Выберите действие', buttons=[
     ButtonFixed(key='admin_tg', caption='Админ TG', text='Выберите действие', can_back=True, visible=lambda chat_id: check_admin(chat_id), buttons=[
         ButtonCustoms(key='unlock', caption='Дать доступ пользователю TG', text='Выберите пользователя для разблокировки', can_back=True,
                def_for_buttons=lambda key, *args: [
-                   ButtonWork(key=el[0], caption=el[1], work_def=(lambda el0=el[0], el1=el[1]: (
+                   ButtonWork(key=el.telegram_user_id, caption=el.username, work_def=(lambda usr=el: (
                        lambda self_btn, chat_id, *arg: (
                            Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
                                   "Пользователь разблокирован"
-                                  if database.enable_user_tg(el0, 1) == 'edit'
-                                  else f"Ошибка при разблокировке пользователя {el1}")
+                                  if type(database.enable_user_tg(usr, True)) != type(Exception)
+                                  else f"Ошибка при разблокировке пользователя {usr.username}")
                        )))())
-                   for el in (database.get_all_tg_username(enabled=0) or [])
-               ], analyze=lambda x, *args: None if len((database.get_all_tg_username(enabled=0) or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                   for el in database.get_all_tg_username(enabled=False)
+               ], analyze=lambda x, *args: None if len(database.get_all_tg_username(enabled=False)) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
         ButtonCustoms(key='delete', caption='Удалить пользователя TG', text='Выберите пользователя для удаления', can_back=True,
                def_for_buttons=lambda key, *args: [
-                   ButtonWork(key=el[0], caption=el[1], is_work=True, work_def=(lambda el0=el[0], el1=el[1]: (
+                   ButtonWork(key=el.telegram_user_id, caption=el.username, is_work=True, work_def=(lambda usr=el: (
                        lambda self_btn, chat_id, *arg: (
                            Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
                                   "Пользователь удален"
-                                  if database.delete_tg_user(el0) == 'edit'
-                                  else f"Ошибка при удалении пользователя {el1}")
+                                  if type(database.delete_tg_user(usr)) != type(Exception)
+                                  else f"Ошибка при удалении пользователя {usr.username}")
                        )))())
-                   for el in (database.get_all_tg_username() or [])
-               ], analyze=lambda x, *args: None if len((database.get_all_tg_username() or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                   for el in database.get_all_tg_username()
+               ], analyze=lambda x, *args: None if len(database.get_all_tg_username()) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
         ButtonCustoms(key='lock', caption='Заблокировать пользователя TG', text='Выберите пользователя для блокировки', can_back=True,
                def_for_buttons=lambda key, *args: [
-                   ButtonWork(key=el[0], caption=el[1], is_work=True, work_def=(lambda el0=el[0], el1=el[1]: (
+                   ButtonWork(key=el.telegram_user_id, caption=el.username, is_work=True, work_def=(lambda usr=el: (
                        lambda self_btn, chat_id, *arg: (
                            Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
                                   "Пользователь заблокирован"
-                                  if database.enable_user_tg(el0, 0) == 'edit'
-                                  else f"Ошибка при блокировке пользователя {el1}")
+                                  if type(database.enable_user_tg(usr, False)) != type(Exception)
+                                  else f"Ошибка при блокировке пользователя {usr.username}")
                        )))())
-                   for el in (database.get_all_tg_username(enabled=1) or [])
-               ], analyze=lambda x, *args: None if len((database.get_all_tg_username(enabled=1) or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                   for el in database.get_all_tg_username(enabled=True)
+               ], analyze=lambda x, *args: None if len(database.get_all_tg_username(enabled=True)) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
         ButtonWork(key='show_users', caption='Посмотреть пользователей TG', can_back=True, parse_mode="markdown",
                work_def=lambda self, chat_id, *arg: (
                    Result(self.prev_button, "Список пользователей пуст")
                    if not len((data := (database.get_all_tg_username() or [])))
-                   else Result(self, get_table_str(['USR_ID', 'NAME', 'ROLE', 'ENABLED'], data))
+                   else Result(self, get_table_str(['USR_ID', 'NAME', 'ROLE', 'ENABLED'], [[usr.telegram_user_id, usr.username, usr.role.value, int(usr.enabled)] for usr in data]))
                 ))
     ]),
 
     ButtonCustoms(key='admin_serv', caption='Админ VPN серверов', text='Выберите сервер', visible=lambda chat_id: check_admin(chat_id), can_back=True, get_first_if_one=True,
            def_for_buttons= lambda *args: [
-               ButtonFixed(key=f'srv_{srv[0]}', caption=srv[1], text=f'Сервер {srv[1]}', can_back=True, buttons=[
+               ButtonFixed(key=f'srv_{srv.id}', caption=srv.name, text=f'Сервер {srv.name}', can_back=True, buttons=[
                    *[
                        ButtonWork(key=f'add_user_vpn_{ind}', caption=cap, can_back=True,
-                          work_def=lambda self, chat_id, *arg, server_id=srv[0], indx=ind: Result(
+                          work_def=lambda self, chat_id, *arg, server_id=srv, indx=ind: Result(
                               self, 'Введите имя нового пользователя', make_recursive_lambda(lambda self_func, login, *args_1: (
                                   Result(BaseButton.get_buttons(start_buttons, chat_id, self.keys_search),'Ошибка создания пользователя')
                                   if not check_admin(chat_id)
@@ -89,13 +90,13 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                                       if not check_admin(chat_id)
                                       else Result(self.prev_button, f'Пользователь создан\nЛогин:{login}\nПароль:{password}\nОбщий ключ:{server.get_ipsec_key()}')
                                       if (
-                                          database.add_user(login, password, server_id, indx),
-                                          server.write_users_to_file([(el[0], el[1], el[3]) for el in (database.get_all_username_vpn(server=server_id, enabled=1) or [])], server=server_id),
-                                          len([el for el in (database.get_all_username_vpn(server=server_id) or []) if el[0] == login])
+                                          database.add_vpn_user(login, password, server_id, indx),
+                                          server.write_users_to_file(database.get_all_vpn_users(server=server_id, enabled=True), server=server_id),
+                                          len([el for el in database.get_all_vpn_users(server=server_id) if el.username == login])
                                       )[-1] > 0
                                       else Result(self.prev_button, "Пользователь не создан")
                                   )))
-                                  if len([el for el in (database.get_all_username_vpn(server=server_id) or []) if el[0] == login]) == 0
+                                  if len([el for el in (database.get_all_vpn_users(server=server_id) or []) if el.username == login]) == 0
                                   else Result(self, "Такой пользователь уже существует. Введите имя нового пользователя", self_func)
                               ))
                           ))
@@ -103,66 +104,66 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                    ],
 
                    ButtonCustoms(key='unlock_vpn', caption='Разблокировать пользователя VPN', text='Выберите пользователя для разблокировки', can_back=True,
-                          def_for_buttons=lambda key, *args_1, server_id=srv[0]: [
-                                  ButtonWork(key=el[0], caption=el[0], work_def=(lambda el0=el[0], el1=el[1]: (
+                          def_for_buttons=lambda key, *args_1, server_id=srv: [
+                                  ButtonWork(key=el.id, caption=el.username, work_def=(lambda el0=el: (
                                   lambda self_btn, chat_id, *arg: (
                                       Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
-                                             f"Ошибка при разблокировки пользователя {el1}"
-                                             if not database.enable_user_vpn(el0, 1, server_id) == 'edit'
+                                             f"Ошибка при разблокировки пользователя {el0.username}"
+                                             if type(database.enable_user_vpn(el0, True)) == type(Exception)
                                              else "Пользователь разблокирован"
-                                             if (err := server.write_users_to_file([(els[0], els[1], els[3]) for els in (database.get_all_username_vpn(server=server_id, enabled=1) or [])], server=server_id)) is None
-                                             else f"Ошибка при разблокировки пользователя {el1}. Ошибка {err}")
+                                             if (err := server.write_users_to_file(database.get_all_vpn_users(server=server_id, enabled=True), server=server_id.id)) is None
+                                             else f"Ошибка при разблокировки пользователя {el0.username}. Ошибка {err}")
                                   )))())
-                              for el in (database.get_all_username_vpn(server=server_id, enabled=0) or [])
-                          ], analyze=lambda x, *args_1, server_id=srv[0]: None if len((database.get_all_username_vpn(server=server_id, enabled=0) or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                              for el in database.get_all_vpn_users(server=server_id, enabled=False)
+                          ], analyze=lambda x, *args_1, server_id=srv: None if len(database.get_all_vpn_users(server=server_id, enabled=False)) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
                    ButtonCustoms(key='lock_vpn', caption='Заблокировать пользователя VPN', text='Выберите пользователя для блокировки', can_back=True,
-                          def_for_buttons=lambda key, *args_1, server_id=srv[0]: [
-                              ButtonWork(key=el[0], caption=el[0], work_def=(lambda el0=el[0], el1=el[1]: (
+                          def_for_buttons=lambda key, *args_1, server_id=srv: [
+                              ButtonWork(key=el.id, caption=el.username, work_def=(lambda el0=el: (
                                   lambda self_btn, chat_id, *arg: (
                                       Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
-                                             f"Ошибка при блокировке пользователя {el1}"
-                                             if not database.enable_user_vpn(el0, 0, server_id) == 'edit'
+                                             f"Ошибка при блокировке пользователя {el0.username}"
+                                             if type(database.enable_user_vpn(el0, False)) == type(Exception)
                                              else "Пользователь заблокирован"
-                                             if (err := server.write_users_to_file([(els[0], els[1], els[4]) for els in (database.get_all_username_vpn(enabled=1) or [])], server=server_id)) is None
-                                             else f"Ошибка при блокировке пользователя {el1}. Ошибка {err}")
+                                             if (err := server.write_users_to_file(database.get_all_vpn_users(enabled=True), server=server_id.id)) is None
+                                             else f"Ошибка при блокировке пользователя {el0.username}. Ошибка {err}")
                                   )))())
-                              for el in (database.get_all_username_vpn(server=server_id, enabled=1) or [])
-                          ], analyze=lambda x, *args_1, server_id=srv[0]: None if len((database.get_all_username_vpn(server=server_id, enabled=1) or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                              for el in database.get_all_vpn_users(server=server_id, enabled=True)
+                          ], analyze=lambda x, *args_1, server_id=srv: None if len(database.get_all_vpn_users(server=server_id, enabled=True)) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
                    ButtonCustoms(key='delete_vpn', caption='Удалить пользователя VPN', text='Выберите пользователя для удаления', can_back=True,
-                          def_for_buttons=lambda key, *args_1, server_id=srv[0]: [
-                              ButtonWork(key=el[0], caption=el[0], work_def=(lambda el0=el[0]: (
+                          def_for_buttons=lambda key, *args_1, server_id=srv: [
+                              ButtonWork(key=el.id, caption=el.username, work_def=(lambda usr=el: (
                                   lambda self_btn, chat_id, *arg: (
                                       Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
-                                             f"Ошибка при удалении пользователя {el0}"
-                                             if not database.delete_vpn_user(el0, server_id) == 'edit'
+                                             f"Ошибка при удалении пользователя {usr.username}"
+                                             if type(database.delete_vpn_user(usr)) == type(Exception)
                                              else "Пользователь удален"
-                                             if (err := server.write_users_to_file([(els[0], els[1], els[4]) for els in (database.get_all_username_vpn(enabled=1) or [])], server=server_id)) is None
+                                             if (err := server.write_users_to_file(database.get_all_vpn_users(enabled=True), server=server_id.id)) is None
                                              else f"Пользователь удален. Ошибка при обновлении файла с доступами. Ошибка {err}")
                                   )))())
-                              for el in (database.get_all_username_vpn(server=server_id) or [])
-                          ], analyze=lambda x, *args_1, server_id=srv[0]: None if len((database.get_all_username_vpn(server=server_id) or [])) > 0 else Result(x.prev_button, 'Пользователей нет')),
+                              for el in (database.get_all_vpn_users(server=server_id) or [])
+                          ], analyze=lambda x, *args_1, server_id=srv: None if len(database.get_all_vpn_users(server=server_id)) > 0 else Result(x.prev_button, 'Пользователей нет')),
 
                    ButtonWork(key='del_all_ses', caption='Удалить все сессии',
-                          work_def=lambda self, *arg, server_id=srv[0]: Result(
+                          work_def=lambda self, *arg, server_id=srv.id: Result(
                               self.prev_button,
                               'Все сессии удалены' if server.delete_session(server=server_id) else 'Ошибка удаления сессий'
                           )),
                    ButtonWork(key='show_all_ses', caption='Посмотреть текущие сессии', can_back=True, parse_mode="markdown",
-                          work_def=lambda self, chat_id, *arg, server_id=srv[0]: (
+                          work_def=lambda self, chat_id, *arg, server_id=srv: (
                               Result(self.prev_button, "Список сессий пуст")
-                              if not len((data := server.get_all_processes(server=server_id)))
+                              if not len((data := server.get_all_processes(server=server_id.id)))
                               else Result(self, get_table_str(['PID', 'Local IP', 'Name'], data))
                           ), buttons=[
                            ButtonWork(key='reload', caption='Обновить', can_back=True, parse_mode="markdown",
                                   work_def=lambda self, *arg: self.prev_button.work_def(self.prev_button, *arg))
                        ]),
                    ButtonWork(key='vpn_users', caption='Посмотреть пользователей VPN', can_back=True, parse_mode="markdown",
-                          work_def=lambda self, chat_id, *arg, server_id=srv[0]: (
+                          work_def=lambda self, chat_id, *arg, server_id=srv: (
                               Result(self.prev_button, "Список пользователей пуст")
-                              if not len((data := (database.get_all_username_vpn(server=server_id) or [])))
-                              else Result(self, get_table_str(['USR', 'PASSWORD', 'STATUS', 'COMBINE'], data))
+                              if not len((data := (database.get_all_vpn_users(server=server_id) or [])))
+                              else Result(self, get_table_str(['USR', 'PASSWORD', 'STATUS', 'COMBINE'], [(el.username, el.password, int(el.status), int(el.combine)) for el in data]))
                           ))
                ]) for srv in (database.get_all_servers() or [])
            ], analyze=lambda x, chat_id, *args: None if (database.get_count_servers() or 0) > 0 else Result(x.get_prev_button(chat_id=chat_id), 'Отсутствуют сервера VPN')),
@@ -198,14 +199,14 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                 Result(self_btn, 'Пришлите файл БД', make_recursive_lambda(lambda self_func, _, __, message, *args_1: (
                     Result(self_btn, 'Некорректный файл', self_func)
                     if not message.document
-                    else (logic.get_file_and_save(bot, message, f"{config.database_file}"), server.write_users_to_file([(els[0], els[1], els[4]) for els in (database.get_all_username_vpn(enabled=1) or [])]), server.restart_bot(bot))
+                    else (logic.get_file_and_save(bot, message, f"{config.database_file}"), server.write_users_to_file(database.get_all_vpn_users(enabled=True)), server.restart_bot(bot))
                 ))))
             )
         ]),
         ButtonFixed(key='update_file_users', caption='Обновить пользователей VPN', can_back=True, buttons=[
             ButtonWork(key='confirm', caption='100% Да', can_back=True, work_def= lambda self_btn, *args: (
                 Result(self_btn, "Файл с пользователям обновлен"
-                                  if (err := server.write_users_to_file([(els[0], els[1], els[4]) for els in (database.get_all_username_vpn(enabled=1) or [])])) is None
+                                  if (err := server.write_users_to_file(database.get_all_vpn_users(enabled=True))) is None
                                   else f"Ошибка при обновлении файла с доступами. Ошибка {err}")
             ))
         ])
@@ -214,30 +215,30 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
     ButtonWork(key='show_my_acc', caption='Посмотреть свои аккаунты', can_back=True, parse_mode="markdown",
            work_def=lambda self, chat_id, *arg: (
                Result(self.prev_button, "Список пользователей пуст")
-               if not len((data := (database.get_my_account(chat_id) or [])))
-               else Result(self, get_table_str(['USR', 'PASSWORD'], data))
+               if len(data := database.get_my_account(chat_id)) == 0
+               else Result(self, get_table_str(['USR', 'PASSWORD'], [(el.username, el.password) for el in data]))
            )),
 
     ButtonWork(key='connect_acc', caption='Привязать аккаунт', can_back=True,
            work_def=lambda self, chat_id, *arg: Result(
                self, 'Введите имя нового пользователя', make_recursive_lambda(lambda self_func, login, *args: (
                    Result(self, "Введите пароль для пользователя", make_recursive_lambda(lambda self_func_pass, password, *args_2: (
-                       Result(self.prev_button, 'Аккаунт привязан к вам' if database.connect_tg_vpn(chat_id, login) == 'edit' else 'Ошибка привязки аккаунта')
-                       if len([el for el in (database.get_all_username_vpn() or []) if el[0] == login and el[1] == password]) > 0
+                       Result(self.prev_button, 'Аккаунт привязан к вам' if type(database.connect_tg_vpn(chat_id, data[0])) != type(Exception) else 'Ошибка привязки аккаунта')
+                       if len((data := [el for el in database.get_all_vpn_users() if el.username == login and el.password == password])) > 0
                        else Result(self, "Неверные данные входа, начните заново", self_func)
                    )))
-                   if len([el for el in (database.get_my_account(chat_id) or []) if el[0] == login]) == 0
+                   if len([el for el in database.get_my_account(chat_id) if el.username == login]) == 0
                    else Result(self, "Данный аккаунт уже привязан к вам", self_func)
                ))
            )),
 
     ButtonCustoms(key='unconnect_acc', caption='Отвязать аккаунт', text='Выберете аккаунт для отвязки', can_back=True,
            def_for_buttons=lambda key, chat_id, *args: [
-               ButtonWork(key=el[0], caption=el[0],
-                      work_def=(lambda el0=el[0]: (
+               ButtonWork(key=el.username, caption=el.username,
+                      work_def=(lambda el0=el.username: (
                           lambda self_btn, *arg: Result(self_btn.prev_button.prev_button,
                                                         f'Аккаунт отвязан'
-                                                        if database.unconnect_user(chat_id, el0) == 'edit'
+                                                        if type(database.unconnect_user(chat_id, el0)) != type(Exception)
                                                         else f'Ошибка отвязки аккаунта')
                       ))())
                for el in (database.get_my_account(chat_id) or [])
@@ -245,8 +246,8 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
 
     ButtonCustoms(key='del_my_ses', caption='Удалить свои сессии', text='Выберете аккаунт для которого необходимо сбросить сессии', can_back=True,
            def_for_buttons=lambda key, chat_id, *args: [
-               ButtonWork(key=el[0], caption=el[0],
-                      work_def=(lambda el0=el[0]: (
+               ButtonWork(key=el.username, caption=el.username,
+                      work_def=(lambda el0=el.username: (
                           lambda self_btn, *arg: Result(self_btn.prev_button.prev_button,
                                                         f'Все сессии {el0} удалены'
                                                         if server.delete_session(username=el0)
@@ -257,9 +258,9 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                ButtonWork(key='_all_session', caption='Все',
                       work_def=lambda self_btn, *arg: Result(self_btn.prev_button.prev_button,
                                                        '\n'.join([
-                                                           f'Все сессии {el[0]} удалены'
-                                                           if server.delete_session(username=el[0])
-                                                           else f'Ошибка удаления {el[0]} сессий'
+                                                           f'Все сессии {el.username} удалены'
+                                                           if server.delete_session(username=el.username)
+                                                           else f'Ошибка удаления {el.username} сессий'
                                                            for el in (database.get_my_account(chat_id) or [])
                                                        ])))
            ], analyze=lambda x, chat_id, *args: None if len(x.get_keys(chat_id)) > 2 else Result(x.prev_button, 'У вас нет аккаунтов'))

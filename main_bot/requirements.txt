@@ -2,3 +2,4 @@ prettytable
 pyTelegramBotAPI
 python-dotenv
 requests
+sqlalchemy

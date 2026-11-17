@@ -2,8 +2,10 @@ import re
 import subprocess
 import os
 
+
 import config
 from config import set_key_env
+import models
 
 
 def get_all_processes(server=None):
@@ -44,18 +46,22 @@ def delete_session(server=None, username=None):
     except Exception:
         return False
 
-def write_users_to_file(users, server=None):
+def write_users_to_file(users: list[models.VpnUser] = [], server: models.Server|None=None):
+    print(20)
     try:
         # Открываем файл для записи
         with open(config.output_file, 'w') as file:
             # Записываем данные пользователей в файл
-            for username, password, combine in users:
-                if combine:
-                    file.write(f'"{username}" l2tpd "{password}" * #COMB\n')
+            for usr in users:
+                if usr.combine:
+                    file.write(f'"{usr.username}" l2tpd "{usr.password}" * #COMB\n')
                 else:
-                    file.write(f'"{username}" l2tpd "{password}" *\n')
+                    file.write(f'"{usr.username}" l2tpd "{usr.password}" *\n')
+        print(21)
         return None
     except Exception as e:
+        print(22)
+        print(e)
         return e
 
 

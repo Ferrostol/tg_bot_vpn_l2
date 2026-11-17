@@ -13,10 +13,10 @@ import config
 from logic import start_program, check_enable_user
 from buttons import start_buttons
 import database
+import models
 
 # Подключаем самописную библиотеку для кнопок
 from butnlib.botLogic import LogicBot
-
 
 if config.vpn_request:
     class Tun0Adapter(HTTPAdapter):
@@ -37,13 +37,13 @@ start_program()
 
 
 def check_tg_usr(message: types.Message):
-    if not database.get_count_users():
-        database.add_tg_user(message.chat.id, message.from_user.username, 'admin', 1)
+    if not database.get_count_tg_users():
+        database.add_tg_user(str(message.chat.id), str(message.chat.username), models.Role.admin, True)
         bot.send_message(message.chat.id,
                          "Пользователей нет в системе, вы добавлены в качестве администратора в систему",
                          reply_markup=logic_bot.get_markup(start_buttons, chat_id=message.chat.id))
         return False
-    if not check_enable_user(message.chat.id, message.from_user.username):
+    if not check_enable_user(message.chat.id, message.chat.username):
         bot.send_message(message.chat.id,
                          "Вам запрещен доступ к возможностям бота, напишите администратору для разблокировки")
         return False
