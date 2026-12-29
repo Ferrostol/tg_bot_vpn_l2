@@ -1,3 +1,4 @@
+import shutil
 import re
 import subprocess
 import os
@@ -91,7 +92,26 @@ def edit_multi_connect(enabled: bool):
 
 
 def update_bot(bot):
-    subprocess.run('/usr/bin/git fetch && /usr/bin/git pull', shell=True, capture_output=True, text=True)
+    # Выполняется обновление библиотеки используемой в боте и самого бота(обновление затрагивает только код)
+    tmp_bot_path = 'tmp_bot'
+    if os.path.exists('butnlib'):
+        subprocess.run('/usr/bin/git -C butnlib fetch && /usr/bin/git -C butnlib pull', shell=True, capture_output=True, text=True)
+    if not os.path.exists(tmp_bot_path):
+        subprocess.run(f'/usr/bin/git clone https://github.com/Ferrostol/tg_bot_vpn_l2.git {tmp_bot_path}', shell=True, capture_output=True, text=True)
+    if os.path.exists(tmp_bot_path):
+        directory = '.'
+        exclude = {".env", "butnlib", "venv", "others", tmp_bot_path}
+        for item in os.listdir(directory):
+            if item in exclude:
+                continue
+            path = os.path.join(directory, item)
+            # Для реального удаления раскомментировать:
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            else:
+                os.remove(path)
+        shutil.copytree(f"{tmp_bot_path}/main_bot", directory, dirs_exist_ok=True)
+        shutil.rmtree(tmp_bot_path)
     restart_bot(bot)
 
 def restart_bot(bot):

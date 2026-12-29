@@ -71,9 +71,26 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
         ButtonWork(key='show_users', caption='Посмотреть пользователей TG', can_back=True, parse_mode="markdown",
                work_def=lambda self, chat_id, *arg: (
                    Result(self.prev_button, "Список пользователей пуст")
-                   if not len((data := (database.get_all_tg_username() or [])))
+                   if not len(data := (database.get_all_tg_username()))
                    else Result(self, get_table_str(['USR_ID', 'NAME', 'ROLE', 'ENABLED'], [[usr.telegram_user_id, usr.username, usr.role.value, int(usr.enabled)] for usr in data]))
-                ))
+                )),
+        ButtonWork(key='show_usrs_tg', caption='Посмотреть привязанные к пользователю логины(таблица всех)', can_back=True, parse_mode="markdown",
+                   work_def=lambda self, chat_id, *arg: (
+                       Result(self.prev_button, "Отсутствует информация для вывода")
+                       if not len(data := [(usr_tg, usr) for usr_tg in database.get_all_tg_username() for usr in database.get_my_account(usr_tg.telegram_user_id)])
+                       else Result(self, get_table_str(['TG_NAME', 'NAME', 'ON_VPN', 'ON_TG', 'TG_ID'], [
+                           [usr_tg.username, usr.username, int(usr.status), int(usr_tg.enabled), usr_tg.telegram_user_id] for usr_tg, usr in data]))
+                   )),
+        ButtonCustoms(key='sh_us_tg', caption='Посмотреть привязанные к пользователю логины(по пользователям)', can_back=True,
+                def_for_buttons=lambda self, chat_id, *args: [
+                    ButtonWork(key=f'usr_{tg_usr.id}', caption=tg_usr.username, can_back=True, parse_mode="markdown",
+                        work_def=lambda self, chat_id, *args, tg_usr=tg_usr: (
+                            Result(self.prev_button, "У пользователя отсутствуют привязанные логины")
+                            if not len(data := database.get_my_account(tg_usr.telegram_user_id))
+                            else Result(self, get_table_str(['NAME', 'ON_VPN'], [[usr.username, int(usr.status)] for usr in data]))
+                        )
+                    ) for tg_usr in database.get_all_tg_username()
+                ], analyze=lambda x, *args: None if len(database.get_all_tg_username()) > 0 else Result(x.prev_button, 'Пользователей нет'))
     ]),
 
     ButtonCustoms(key='admin_serv', caption='Админ VPN серверов', text='Выберите сервер', visible=lambda chat_id: check_admin(chat_id), can_back=True, get_first_if_one=True,
@@ -184,7 +201,7 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                 for name, visible_ in zip(['on', 'off'], [not config.multi_connect, config.multi_connect])
             ])
         ]),
-        ButtonFixed(key='update_bot', caption='Обновить бота', can_back=True, buttons=[
+        ButtonFixed(key='update_bot', caption='Обновить бота(простое)', can_back=True, buttons=[
             ButtonWork(key='confirm', caption='100% Да', work_def= lambda self_btn, chat_id, bot, *args: server.update_bot(bot))
         ]),
         ButtonFixed(key='export_db', caption='Экспорт БД', can_back=True, buttons=[
