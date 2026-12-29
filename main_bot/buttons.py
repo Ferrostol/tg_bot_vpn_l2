@@ -1,7 +1,7 @@
 from prettytable import PrettyTable, TableStyle
 
 # Подключаем самописную библиотеку для кнопок
-from butnlib.buttons import ButtonFixed, ButtonCustoms, ButtonWork, BaseButton
+from butnlib.buttons import ButtonFixed, ButtonCustoms, ButtonWork, BaseButton, ButtonWorkFixed, ButtonWorkCustoms
 from butnlib.botLogic import Result
 
 # Модули бота
@@ -150,7 +150,7 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                               self.prev_button,
                               'Все сессии удалены' if server.delete_session(server=server_id) else 'Ошибка удаления сессий'
                           )),
-                   ButtonWork(key='show_all_ses', caption='Посмотреть текущие сессии', can_back=True, parse_mode="markdown",
+                   ButtonWorkFixed(key='show_all_ses', caption='Посмотреть текущие сессии', can_back=True, parse_mode="markdown",
                           work_def=lambda self, chat_id, *arg, server_id=srv: (
                               Result(self.prev_button, "Список сессий пуст")
                               if not len((data := server.get_all_processes(server=server_id.id)))
@@ -159,7 +159,7 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
                            ButtonWork(key='reload', caption='Обновить', can_back=True, parse_mode="markdown",
                                   work_def=lambda self, *arg: self.prev_button.work_def(self.prev_button, *arg))
                        ]),
-                   ButtonWork(key='vpn_users', caption='Посмотреть пользователей VPN', can_back=True, parse_mode="markdown",
+                   ButtonWorkFixed(key='vpn_users', caption='Посмотреть пользователей VPN', can_back=True, parse_mode="markdown",
                           work_def=lambda self, chat_id, *arg, server_id=srv: (
                               Result(self.prev_button, "Список пользователей пуст")
                               if not len((data := (database.get_all_vpn_users(server=server_id) or [])))

@@ -47,7 +47,6 @@ def delete_session(server=None, username=None):
         return False
 
 def write_users_to_file(users: list[models.VpnUser] = [], server: models.Server|None=None):
-    print(20)
     try:
         # Открываем файл для записи
         with open(config.output_file, 'w') as file:
@@ -57,10 +56,8 @@ def write_users_to_file(users: list[models.VpnUser] = [], server: models.Server|
                     file.write(f'"{usr.username}" l2tpd "{usr.password}" * #COMB\n')
                 else:
                     file.write(f'"{usr.username}" l2tpd "{usr.password}" *\n')
-        print(21)
         return None
     except Exception as e:
-        print(22)
         print(e)
         return e
 
