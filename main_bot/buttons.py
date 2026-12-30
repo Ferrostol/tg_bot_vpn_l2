@@ -204,6 +204,9 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
         ButtonFixed(key='update_bot', caption='Обновить бота(простое)', can_back=True, buttons=[
             ButtonWork(key='confirm', caption='100% Да', work_def= lambda self_btn, chat_id, bot, *args: server.update_bot(bot))
         ]),
+        ButtonFixed(key='restart_bot', caption='Перезапустить бота', can_back=True, buttons=[
+            ButtonWork(key='confirm', caption='100% Да', work_def= lambda self_btn, chat_id, bot, *args: server.restart_bot(bot))
+        ]),
         ButtonFixed(key='db_exp_vpn', caption='Экпорт данных', can_back=True, buttons=[
             *[
                 ButtonWork(key=key, caption=caption, can_back=True,
