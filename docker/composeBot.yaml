@@ -10,6 +10,7 @@
       - /CURRENT_DIR/vpn/login_password_vpn:/app/others/login_password_vpn
       - /CURRENT_DIR/vpn/ipsec_key.secrets:/app/others/ipsec_key.secrets
       - /CURRENT_DIR/vpn/multi_connect.conf:/app/others/multi_connect.conf
+      - /CURRENT_DIR/vpn/ikev2:/app/others/ikev2
     restart: always
     network_mode: "container:ipsec_server_container"
     depends_on:

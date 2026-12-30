@@ -5,6 +5,7 @@ from dotenv import load_dotenv, set_key
 
 # Пути до файлов
 database_file = 'others/users.db'              # БД
+ikev2_db_path = 'others/ikev2'              # БД для ikev2
 tdb_file_ppp = 'others/ppp_connect.tdb'     # Файл с информацией о текущих подключениях к vpn
 output_file = 'others/login_password_vpn'   # Файл с текущими пользователями vpn
 ipsec_file = 'others/ipsec_key.secrets'       # Файл с секретным ключем

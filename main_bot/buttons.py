@@ -204,21 +204,29 @@ start_buttons = ButtonFixed(key='start', caption='Начало', text='Выбе�
         ButtonFixed(key='update_bot', caption='Обновить бота(простое)', can_back=True, buttons=[
             ButtonWork(key='confirm', caption='100% Да', work_def= lambda self_btn, chat_id, bot, *args: server.update_bot(bot))
         ]),
-        ButtonFixed(key='export_db', caption='Экспорт БД', can_back=True, buttons=[
-            ButtonWork(key='confirm', caption='100% Да',
-                   work_def= lambda self_btn, chat_id, bot, *args: (
-                       Result(self_btn.get_prev_button(chat_id=chat_id, two_up=True),
-                              (logic.send_file(bot, chat_id, config.database_file), 'Файл экспортирован')[-1])
-                   ))
+        ButtonFixed(key='db_exp_vpn', caption='Экпорт данных', can_back=True, buttons=[
+            *[
+                ButtonWork(key=key, caption=caption, can_back=True,
+                    work_def=lambda self_btn, chat_id, bot, *args, mode=mode: (
+                        Result(
+                            self_btn.get_prev_button(chat_id=chat_id),
+                            (logic.export_data(mode, bot, chat_id), 'Файл экспортирован')[-1]
+                        )
+                    )
+                ) for key, caption, mode in (('all', 'Выгрузить все', 0), ('bot_bd', 'Выгрузка БД', 1), ('ikev2_bd', 'Выгрузка IKEV2 БД', 2))
+            ]
         ]),
-        ButtonFixed(key='import_bd', caption='Импорт БД', can_back=True, buttons=[
-            ButtonWork(key='confirm', caption='100% Да', can_back=True, work_def= lambda self_btn, chat_id, bot, *args: (
-                Result(self_btn, 'Пришлите файл БД', make_recursive_lambda(lambda self_func, _, __, message, *args_1: (
-                    Result(self_btn, 'Некорректный файл', self_func)
-                    if not message.document
-                    else (logic.get_file_and_save(bot, message, f"{config.database_file}"), server.write_users_to_file(database.get_all_vpn_users(enabled=True)), server.restart_bot(bot))
-                ))))
-            )
+        ButtonFixed(key='db_imp_vpn', caption='Импорт данных', can_back=True, buttons=[
+            *[
+                ButtonWork(key=key, caption=caption, can_back=True,
+                    work_def=lambda self_btn, chat_id, bot, *args, mode=mode: (
+                        Result(self_btn, 'Пришлите файл', make_recursive_lambda(lambda self_func, _, __, message, *args_1: (
+                            Result(self_btn, 'Некорректный файл', self_func)
+                            if not message.document
+                            else Result(self_btn, logic.import_data(mode, bot, message), self_func)
+                        ))))
+                ) for key, caption, mode in (('all', 'Загрузить все', 0), ('bot_bd', 'Загрузить БД', 1), ('ikev2_bd', 'Загрузить IKEV2 БД', 2))
+            ]
         ]),
         ButtonFixed(key='update_file_users', caption='Обновить пользователей VPN', can_back=True, buttons=[
             ButtonWork(key='confirm', caption='100% Да', can_back=True, work_def= lambda self_btn, *args: (
